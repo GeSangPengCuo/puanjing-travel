@@ -8,8 +8,10 @@ export interface ApiBody<T> {
   data: T
 }
 
+const apiBase = import.meta.env.VITE_API_BASE || '/api/v1'
+
 const instance = axios.create({
-  baseURL: '/api/v1',
+  baseURL: apiBase,
   timeout: 10000,
 })
 
@@ -36,7 +38,7 @@ instance.interceptors.response.use(
       const store = useUserStore()
       store.clear()
       ElMessage.error('登录已过期，请重新登录')
-      window.location.assign('/login')
+      window.location.assign(import.meta.env.BASE_URL + 'login')
     } else if (status === 429) {
       ElMessage.error('请求过于频繁，请稍后再试')
     } else {
