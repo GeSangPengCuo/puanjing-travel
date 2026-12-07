@@ -1,15 +1,18 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
+
+const route = useRoute()
 </script>
 
 <template>
   <div class="app-shell">
-    <AppHeader />
+    <AppHeader v-if="route.meta.layout !== 'admin'" />
     <main class="app-main">
       <RouterView />
     </main>
-    <AppFooter />
+    <AppFooter v-if="route.meta.layout !== 'admin'" />
   </div>
 </template>
 

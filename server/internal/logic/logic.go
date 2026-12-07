@@ -482,3 +482,405 @@ func (l *Logic) CancelOrder(uid, id uint64) (int, string, interface{}) {
     }
     return 0, "ok", nil
 }
+// NewsReq 资讯管理请求
+type NewsReq struct {
+    Title    string `json:"title"`
+    Summary  string `json:"summary"`
+    Content  string `json:"content"`
+    CoverURL string `json:"cover_url"`
+    Status   int8   `json:"status"`
+}
+
+// SceneryReq 景点管理请求
+type SceneryReq struct {
+    Name        string  `json:"name"`
+    Location    string  `json:"location"`
+    Description string  `json:"description"`
+    CoverURL    string  `json:"cover_url"`
+    Price       float64 `json:"price"`
+    Stock       int     `json:"stock"`
+    Status      int8    `json:"status"`
+}
+
+// FlightReq 机票管理请求
+type FlightReq struct {
+    Route      string  `json:"route"`
+    FlightNo   string  `json:"flight_no"`
+    Airline    string  `json:"airline"`
+    DepartTime string  `json:"depart_time"`
+    ArriveTime string  `json:"arrive_time"`
+    Price      float64 `json:"price"`
+    Tax        float64 `json:"tax"`
+    Stock      int     `json:"stock"`
+    Status     int8    `json:"status"`
+}
+
+// OrderStatusReq 订单状态修改请求
+type OrderStatusReq struct {
+    Status int8 `json:"status"`
+}
+
+// cacheDelByPrefix 按前缀删除缓存，用于管理端修改后失效列表缓存
+func (l *Logic) cacheDelByPrefix(prefix string) {
+    if l.ctx.Redis == nil {
+        return
+    }
+    ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+    defer cancel()
+    iter := l.ctx.Redis.Scan(ctx, 0, prefix+"*", 100).Iterator()
+    for iter.Next(ctx) {
+        _ = l.ctx.Redis.Del(ctx, iter.Val()).Err()
+    }
+}
+
+// CreateNews 新增资讯
+func (l *Logic) CreateNews(req NewsReq) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if req.Title == "" || req.Content == "" {
+        return 1001, "标题与内容不能为空", nil
+    }
+    if req.Status == 0 {
+        req.Status = 1
+    }
+    n := model.News{
+        Title:       req.Title,
+        Summary:     req.Summary,
+        Content:     req.Content,
+        CoverURL:    req.CoverURL,
+        PublishTime: time.Now(),
+        Status:      req.Status,
+    }
+    if err := l.ctx.DB.Create(&n).Error; err != nil {
+        return 2000, "新增资讯失败", nil
+    }
+    l.cacheDelByPrefix("cache:news:list:")
+    return 0, "ok", map[string]interface{}{"id": n.ID}
+}
+
+// UpdateNews 编辑资讯
+func (l *Logic) UpdateNews(id uint64, req NewsReq) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    var n model.News
+    if err := l.ctx.DB.First(&n, id).Error; err != nil {
+        return 1004, "资讯不存在", nil
+    }
+    updates := map[string]interface{}{}
+    if req.Title != "" {
+        updates["title"] = req.Title
+    }
+    if req.Summary != "" {
+        updates["summary"] = req.Summary
+    }
+    if req.Content != "" {
+        updates["content"] = req.Content
+    }
+    if req.CoverURL != "" {
+        updates["cover_url"] = req.CoverURL
+    }
+    if req.Status != 0 {
+        updates["status"] = req.Status
+    }
+    if len(updates) == 0 {
+        return 1001, "无更新内容", nil
+    }
+    if err := l.ctx.DB.Model(&n).Updates(updates).Error; err != nil {
+        return 2000, "更新资讯失败", nil
+    }
+    l.cacheDelByPrefix("cache:news:list:")
+    l.cacheDel(fmt.Sprintf("cache:news:detail:%d", id))
+    return 0, "ok", nil
+}
+
+// DeleteNews 删除资讯
+func (l *Logic) DeleteNews(id uint64) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if err := l.ctx.DB.Delete(&model.News{}, id).Error; err != nil {
+        return 2000, "删除资讯失败", nil
+    }
+    l.cacheDelByPrefix("cache:news:list:")
+    l.cacheDel(fmt.Sprintf("cache:news:detail:%d", id))
+    return 0, "ok", nil
+}
+
+// CreateScenery 新增景点
+func (l *Logic) CreateScenery(req SceneryReq) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if req.Name == "" {
+        return 1001, "景点名称不能为空", nil
+    }
+    if req.Status == 0 {
+        req.Status = 1
+    }
+    s := model.Scenery{
+        Name:        req.Name,
+        Location:    req.Location,
+        Description: req.Description,
+        CoverURL:    req.CoverURL,
+        Price:       req.Price,
+        Stock:       req.Stock,
+        Status:      req.Status,
+    }
+    if err := l.ctx.DB.Create(&s).Error; err != nil {
+        return 2000, "新增景点失败", nil
+    }
+    l.cacheDelByPrefix("cache:scenery:list:")
+    return 0, "ok", map[string]interface{}{"id": s.ID}
+}
+
+// UpdateScenery 编辑景点
+func (l *Logic) UpdateScenery(id uint64, req SceneryReq) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    var s model.Scenery
+    if err := l.ctx.DB.First(&s, id).Error; err != nil {
+        return 1004, "景点不存在", nil
+    }
+    updates := map[string]interface{}{}
+    if req.Name != "" {
+        updates["name"] = req.Name
+    }
+    if req.Location != "" {
+        updates["location"] = req.Location
+    }
+    if req.Description != "" {
+        updates["description"] = req.Description
+    }
+    if req.CoverURL != "" {
+        updates["cover_url"] = req.CoverURL
+    }
+    updates["price"] = req.Price
+    updates["stock"] = req.Stock
+    if req.Status != 0 {
+        updates["status"] = req.Status
+    }
+    if err := l.ctx.DB.Model(&s).Updates(updates).Error; err != nil {
+        return 2000, "更新景点失败", nil
+    }
+    l.cacheDelByPrefix("cache:scenery:list:")
+    l.cacheDel(fmt.Sprintf("cache:scenery:detail:%d", id))
+    return 0, "ok", nil
+}
+
+// DeleteScenery 删除景点
+func (l *Logic) DeleteScenery(id uint64) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if err := l.ctx.DB.Delete(&model.Scenery{}, id).Error; err != nil {
+        return 2000, "删除景点失败", nil
+    }
+    l.cacheDelByPrefix("cache:scenery:list:")
+    l.cacheDel(fmt.Sprintf("cache:scenery:detail:%d", id))
+    return 0, "ok", nil
+}
+
+// CreateFlight 新增机票
+func (l *Logic) CreateFlight(req FlightReq) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if req.Route == "" || req.FlightNo == "" || req.Airline == "" {
+        return 1001, "航线、航班号、航空公司不能为空", nil
+    }
+    depart, err1 := time.Parse("2006-01-02 15:04:05", req.DepartTime)
+    arrive, err2 := time.Parse("2006-01-02 15:04:05", req.ArriveTime)
+    if err1 != nil || err2 != nil {
+        return 1001, "时间格式应为 YYYY-MM-DD HH:mm:ss", nil
+    }
+    if req.Status == 0 {
+        req.Status = 1
+    }
+    f := model.Flight{
+        Route:      req.Route,
+        FlightNo:   req.FlightNo,
+        Airline:    req.Airline,
+        DepartTime: depart,
+        ArriveTime: arrive,
+        Price:      req.Price,
+        Tax:        req.Tax,
+        Stock:      req.Stock,
+        Status:     req.Status,
+    }
+    if err := l.ctx.DB.Create(&f).Error; err != nil {
+        return 2000, "新增机票失败", nil
+    }
+    return 0, "ok", map[string]interface{}{"id": f.ID}
+}
+
+// UpdateFlight 编辑机票
+func (l *Logic) UpdateFlight(id uint64, req FlightReq) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    var f model.Flight
+    if err := l.ctx.DB.First(&f, id).Error; err != nil {
+        return 1004, "机票不存在", nil
+    }
+    updates := map[string]interface{}{}
+    if req.Route != "" {
+        updates["route"] = req.Route
+    }
+    if req.FlightNo != "" {
+        updates["flight_no"] = req.FlightNo
+    }
+    if req.Airline != "" {
+        updates["airline"] = req.Airline
+    }
+    if req.DepartTime != "" {
+        if t, err := time.Parse("2006-01-02 15:04:05", req.DepartTime); err == nil {
+            updates["depart_time"] = t
+        }
+    }
+    if req.ArriveTime != "" {
+        if t, err := time.Parse("2006-01-02 15:04:05", req.ArriveTime); err == nil {
+            updates["arrive_time"] = t
+        }
+    }
+    updates["price"] = req.Price
+    updates["tax"] = req.Tax
+    updates["stock"] = req.Stock
+    if req.Status != 0 {
+        updates["status"] = req.Status
+    }
+    if err := l.ctx.DB.Model(&f).Updates(updates).Error; err != nil {
+        return 2000, "更新机票失败", nil
+    }
+    return 0, "ok", nil
+}
+
+// DeleteFlight 删除机票
+func (l *Logic) DeleteFlight(id uint64) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if err := l.ctx.DB.Delete(&model.Flight{}, id).Error; err != nil {
+        return 2000, "删除机票失败", nil
+    }
+    return 0, "ok", nil
+}
+
+// ListAllOrders 管理员订单列表，支持按状态筛选
+func (l *Logic) ListAllOrders(status int8, page, size int) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    page, size = normalizePage(page, size)
+    var total int64
+    var list []model.Order
+    q := l.ctx.DB.Model(&model.Order{})
+    if status > 0 {
+        q = q.Where("status = ?", status)
+    }
+    q.Count(&total)
+    if err := q.Order("create_time DESC").Offset((page - 1) * size).Limit(size).Find(&list).Error; err != nil {
+        return 2000, "查询失败", nil
+    }
+    return 0, "ok", map[string]interface{}{"list": list, "total": total, "page": page, "size": size}
+}
+
+// UpdateOrderStatus 管理员修改订单状态，标记取消时回补库存
+func (l *Logic) UpdateOrderStatus(id uint64, status int8) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if status < 1 || status > 4 {
+        return 1001, "订单状态错误", nil
+    }
+    var o model.Order
+    if err := l.ctx.DB.First(&o, id).Error; err != nil {
+        return 1004, "订单不存在", nil
+    }
+    if o.Status == status {
+        return 0, "ok", nil
+    }
+    oldStatus := o.Status
+    err := l.ctx.DB.Transaction(func(tx *gorm.DB) error {
+        if err := tx.Model(&model.Order{}).Where("id = ?", id).Update("status", status).Error; err != nil {
+            return err
+        }
+        if oldStatus != 3 && status == 3 {
+            if o.OrderType == 2 {
+                return tx.Model(&model.Scenery{}).Where("id = ?", o.ItemID).UpdateColumn("stock", gorm.Expr("stock + 1")).Error
+            }
+            return tx.Model(&model.Flight{}).Where("id = ?", o.ItemID).UpdateColumn("stock", gorm.Expr("stock + 1")).Error
+        }
+        return nil
+    })
+    if err != nil {
+        return 2000, "更新订单失败", nil
+    }
+    if o.OrderType == 2 {
+        l.cacheDel(fmt.Sprintf("cache:scenery:detail:%d", o.ItemID))
+    }
+    return 0, "ok", nil
+}
+
+// DeleteFeedback 删除留言
+func (l *Logic) DeleteFeedback(id uint64) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    if err := l.ctx.DB.Delete(&model.Feedback{}, id).Error; err != nil {
+        return 2000, "删除留言失败", nil
+    }
+    return 0, "ok", nil
+}
+// AdminListScenery 管理员景点列表（含下架）
+func (l *Logic) AdminListScenery(page, size int) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    page, size = normalizePage(page, size)
+    var total int64
+    var list []model.Scenery
+    q := l.ctx.DB.Model(&model.Scenery{})
+    q.Count(&total)
+    if err := q.Order("id ASC").Offset((page - 1) * size).Limit(size).Find(&list).Error; err != nil {
+        return 2000, "查询失败", nil
+    }
+    return 0, "ok", map[string]interface{}{"list": list, "total": total, "page": page, "size": size}
+}
+
+// AdminListNews 管理员资讯列表（含草稿/下架）
+func (l *Logic) AdminListNews(page, size int) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    page, size = normalizePage(page, size)
+    var total int64
+    var list []model.News
+    q := l.ctx.DB.Model(&model.News{})
+    q.Count(&total)
+    if err := q.Order("publish_time DESC").Offset((page - 1) * size).Limit(size).Find(&list).Error; err != nil {
+        return 2000, "查询失败", nil
+    }
+    return 0, "ok", map[string]interface{}{"list": list, "total": total, "page": page, "size": size}
+}
+
+// AdminListFlights 管理员机票列表（含停售）
+func (l *Logic) AdminListFlights(route string, page, size int) (int, string, interface{}) {
+    if l.ctx.DB == nil {
+        return 2000, "数据库不可用", nil
+    }
+    page, size = normalizePage(page, size)
+    var total int64
+    var list []model.Flight
+    q := l.ctx.DB.Model(&model.Flight{})
+    if route != "" {
+        q = q.Where("route LIKE ?", "%"+route+"%")
+    }
+    q.Count(&total)
+    if err := q.Order("id ASC").Offset((page - 1) * size).Limit(size).Find(&list).Error; err != nil {
+        return 2000, "查询失败", nil
+    }
+    return 0, "ok", map[string]interface{}{"list": list, "total": total, "page": page, "size": size}
+}

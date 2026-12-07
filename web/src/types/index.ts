@@ -109,3 +109,32 @@ export interface OrderCreatePayload {
   remark: string
   order_token: string
 }
+export interface NewsPayload {
+  title: string
+  summary: string
+  content: string
+  cover_url: string
+  status: number
+}
+
+export interface SceneryPayload {
+  name: string
+  location: string
+  description: string
+  cover_url: string
+  price: number
+  stock: number
+  status: number
+}
+
+export interface FlightPayload {
+  route: string
+  flight_no: string
+  airline: string
+  depart_time: string
+  arrive_time: string
+  price: number
+  tax: number
+  stock: number
+  status: number
+}

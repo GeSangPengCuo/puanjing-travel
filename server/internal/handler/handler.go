@@ -221,3 +221,260 @@ func (h *Handler) CancelOrder(w http.ResponseWriter, r *http.Request) {
     }
     response.OK(w, data)
 }
+// authAdmin 校验管理员身份，返回管理员用户 ID
+func (h *Handler) authAdmin(r *http.Request) (uint64, bool) {
+    uid, role, ok := middleware.ParseToken(r, h.svc.Config.Auth.AccessSecret)
+    return uid, ok && role == 1
+}
+
+func (h *Handler) requireAdmin(w http.ResponseWriter, r *http.Request) (uint64, bool) {
+    uid, ok := h.authAdmin(r)
+    if !ok {
+        response.FailHTTP(w, http.StatusForbidden, 1003, "无管理员权限")
+        return 0, false
+    }
+    return uid, true
+}
+
+// AdminCreateNews 新增资讯
+func (h *Handler) AdminCreateNews(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.NewsReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.CreateNews(req)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminUpdateNews 编辑资讯
+func (h *Handler) AdminUpdateNews(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.NewsReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.UpdateNews(queryUint64(r, "id"), req)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminDeleteNews 删除资讯
+func (h *Handler) AdminDeleteNews(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.DeleteNews(queryUint64(r, "id"))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminCreateScenery 新增景点
+func (h *Handler) AdminCreateScenery(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.SceneryReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.CreateScenery(req)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminUpdateScenery 编辑景点
+func (h *Handler) AdminUpdateScenery(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.SceneryReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.UpdateScenery(queryUint64(r, "id"), req)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminDeleteScenery 删除景点
+func (h *Handler) AdminDeleteScenery(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.DeleteScenery(queryUint64(r, "id"))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminCreateFlight 新增机票
+func (h *Handler) AdminCreateFlight(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.FlightReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.CreateFlight(req)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminUpdateFlight 编辑机票
+func (h *Handler) AdminUpdateFlight(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.FlightReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.UpdateFlight(queryUint64(r, "id"), req)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminDeleteFlight 删除机票
+func (h *Handler) AdminDeleteFlight(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.DeleteFlight(queryUint64(r, "id"))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminListOrders 管理员订单列表
+func (h *Handler) AdminListOrders(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    status := int8(queryInt(r, "status", 0))
+    code, msg, data := h.logic.ListAllOrders(status, queryInt(r, "page", 1), queryInt(r, "size", 10))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminUpdateOrderStatus 管理员修改订单状态
+func (h *Handler) AdminUpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    var req logic.OrderStatusReq
+    if err := decode(r, &req); err != nil {
+        response.Fail(w, 1001, "参数错误")
+        return
+    }
+    code, msg, data := h.logic.UpdateOrderStatus(queryUint64(r, "id"), req.Status)
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminListFeedback 管理员留言列表
+func (h *Handler) AdminListFeedback(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.ListFeedback(queryInt(r, "page", 1), queryInt(r, "size", 10))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminDeleteFeedback 删除留言
+func (h *Handler) AdminDeleteFeedback(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.DeleteFeedback(queryUint64(r, "id"))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+// AdminListScenery 管理员景点列表
+func (h *Handler) AdminListScenery(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.AdminListScenery(queryInt(r, "page", 1), queryInt(r, "size", 10))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminListNews 管理员资讯列表
+func (h *Handler) AdminListNews(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.AdminListNews(queryInt(r, "page", 1), queryInt(r, "size", 10))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
+
+// AdminListFlights 管理员机票列表
+func (h *Handler) AdminListFlights(w http.ResponseWriter, r *http.Request) {
+    if _, ok := h.requireAdmin(w, r); !ok {
+        return
+    }
+    code, msg, data := h.logic.AdminListFlights(r.URL.Query().Get("route"), queryInt(r, "page", 1), queryInt(r, "size", 10))
+    if code != 0 {
+        response.Fail(w, code, msg)
+        return
+    }
+    response.OK(w, data)
+}
