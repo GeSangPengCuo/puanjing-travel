@@ -1,0 +1,31 @@
+# 依赖与构建产物
+/server/target/
+/server/bin/
+/web/node_modules/
+/web/dist/
+
+# 环境与敏感配置
+.env
+.env.*
+!.env.example
+
+# IDE / 编辑器
+.idea/
+.vscode/
+*.iml
+
+# 系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 日志
+*.log
+/logs/
+
+# 临时文件
+.tmp-bcrypt/
+
+server/etc/puanjing.yaml
+
+server/puanjing.exe

@@ -1,0 +1,40 @@
+# 璞安景旅行社（Go 版）
+
+基于 Go + go-zero + Vue 3 的前后端分离旅行社平台，在原有 PHP 项目基础上重新架构。包含旅游资讯、景点展示、机票/门票在线预订、订单管理、在线留言等功能，并引入 Redis 缓存、分布式锁防超卖、接口限流等高并发与分布式能力。
+
+## 技术栈
+
+- 后端：Go 1.27 + go-zero + GORM + MySQL 8 + Redis 7 + JWT
+- 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus + Axios
+- 部署：Linux 单二进制 / Docker / systemd
+
+## 目录结构
+
+```
+├── docs/     需求、架构、数据库、API 设计文档
+├── server/   Go 后端（go-zero）
+├── web/      Vue 3 前端
+├── sql/      数据库建表与种子数据
+├── deploy/   Dockerfile / docker-compose / nginx 配置
+└── README.md
+```
+
+## 开发进度
+
+- [x] 需求分析、架构设计、数据库设计、API 设计
+- [x] 数据库 schema 与种子数据
+- [x] 后端服务（认证 / 内容 / 订单 / 留言，核心已跑通）
+- [ ] 前端页面
+- [x] 分布式能力（Redis 缓存 / 分布式锁防超卖 / 下单幂等 / 限流）
+- [ ] 测试与部署配置
+
+## 快速开始
+
+详见 `docs/` 与后续补充的运行说明。
+
+## 演示账号
+
+- 用户名：`admin`
+- 密码：`123456`
+
+> 本项目为学习 / 演示用途，公司名称、联系方式与资质编号均为示例内容，请勿用于真实业务。
