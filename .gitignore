@@ -29,3 +29,6 @@ Desktop.ini
 server/etc/puanjing.yaml
 
 server/puanjing.exe
+
+deploy/puanjing.yaml
+/server/puanjing-api

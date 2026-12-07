@@ -1,0 +1,25 @@
+Name: puanjing-api
+Host: 0.0.0.0
+Port: 8080
+Timeout: 3000
+MaxBytes: 1048576
+
+Auth:
+  AccessSecret: change-me-in-production
+  AccessExpire: 86400
+
+MySQL:
+  Host: mysql
+  Port: 3306
+  User: root
+  Password: 'change-me'
+  DBName: puanjing_travel
+  Charset: utf8mb4
+
+Redis:
+  Addr: redis:6379
+  Password: ''
+  DB: 0
+
+Cache:
+  TTL: 300
