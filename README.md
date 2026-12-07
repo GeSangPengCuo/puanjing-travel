@@ -1,12 +1,12 @@
 # 璞安景旅行社（Go 版）
 
-基于 Go + go-zero + Vue 3 的前后端分离旅行社平台，在原有 PHP 项目基础上重新架构。包含旅游资讯、景点展示、机票/门票在线预订、订单管理、在线留言等功能，并引入 Redis 缓存、分布式锁防超卖、接口限流等高并发与分布式能力。
+基于 Go + go-zero + Vue 3 的前后端分离旅行社平台，在原有 PHP 项目基础上重新架构。包含旅游资讯、景点展示、机票/门票在线预订、订单管理、在线留言等功能，并引入 Redis 缓存、分布式锁防超卖、下单幂等、接口限流等高并发与分布式能力。
 
 ## 技术栈
 
-- 后端：Go 1.27 + go-zero + GORM + MySQL 8 + Redis 7 + JWT
+- 后端：Go 1.27 + go-zero + GORM + MySQL 8 + Redis + JWT
 - 前端：Vue 3 + TypeScript + Vite + Pinia + Vue Router + Element Plus + Axios
-- 部署：Linux 单二进制 / Docker / systemd
+- 部署：Linux 单二进制 / Docker / nginx（待补充）
 
 ## 目录结构
 
@@ -15,7 +15,7 @@
 ├── server/   Go 后端（go-zero）
 ├── web/      Vue 3 前端
 ├── sql/      数据库建表与种子数据
-├── deploy/   Dockerfile / docker-compose / nginx 配置
+├── deploy/   部署配置（待补充）
 └── README.md
 ```
 
@@ -24,13 +24,29 @@
 - [x] 需求分析、架构设计、数据库设计、API 设计
 - [x] 数据库 schema 与种子数据
 - [x] 后端服务（认证 / 内容 / 订单 / 留言，核心已跑通）
-- [ ] 前端页面
+- [x] 前端页面（首页 / 景点 / 机票 / 资讯 / 搜索 / 订单 / 留言 / 登录注册）
 - [x] 分布式能力（Redis 缓存 / 分布式锁防超卖 / 下单幂等 / 限流）
+- [ ] 管理后台
 - [ ] 测试与部署配置
 
 ## 快速开始
 
-详见 `docs/` 与后续补充的运行说明。
+### 后端
+
+```bash
+cd server
+go run .          # 默认读取 etc/puanjing.yaml，监听 :8080
+```
+
+首次运行前请准备 MySQL 与 Redis，执行 `sql/schema.sql`、`sql/seed.sql` 初始化数据，并将 `server/etc/puanjing.example.yaml` 复制为 `server/etc/puanjing.yaml` 后填写连接信息。
+
+### 前端
+
+```bash
+cd web
+npm install
+npm run dev       # http://localhost:5173，/api 自动代理到 127.0.0.1:8080
+```
 
 ## 演示账号
 
