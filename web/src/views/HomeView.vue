@@ -108,7 +108,7 @@ onMounted(load)
 .hero {
   background:
     linear-gradient(135deg, rgba(11, 92, 82, 0.82), rgba(14, 159, 143, 0.6)),
-    url('/images/hero.jpg') center / cover no-repeat;
+    url('/images/hero.jpg?v=20261208') center / cover no-repeat;
   color: #fff;
 }
 

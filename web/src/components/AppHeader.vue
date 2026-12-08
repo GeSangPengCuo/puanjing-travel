@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
@@ -8,6 +8,15 @@ const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
 const keyword = ref('')
+const navOpen = ref(false)
+
+// 路由变化时收起抽屉，避免跳转后仍挡着页面
+watch(
+  () => route.fullPath,
+  () => {
+    navOpen.value = false
+  },
+)
 
 const menus = [
   { path: '/', label: '首页' },
@@ -60,6 +69,10 @@ function onLogout() {
       </nav>
 
       <div class="header-right">
+        <button class="nav-toggle" type="button" aria-label="打开导航菜单" @click="navOpen = true">
+          <el-icon><Menu /></el-icon>
+        </button>
+
         <div class="search-box">
           <el-input v-model="keyword" placeholder="搜索景点 / 资讯" clearable @keyup.enter="onSearch">
             <template #prefix>
@@ -89,6 +102,49 @@ function onLogout() {
         </template>
       </div>
     </div>
+
+    <Teleport to="body">
+      <el-drawer
+        v-model="navOpen"
+        direction="rtl"
+        size="min(300px, 84vw)"
+        title="站内导航"
+        class="nav-drawer"
+        :with-header="true"
+      >
+      <nav class="drawer-nav">
+        <RouterLink
+          v-for="item in menus"
+          :key="item.path"
+          :to="item.path"
+          class="drawer-link"
+          :class="{ active: isActive(item.path) }"
+        >
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+
+      <div class="drawer-search">
+        <el-input v-model="keyword" placeholder="搜索景点 / 资讯" clearable @keyup.enter="onSearch">
+          <template #prefix>
+            <el-icon><Search /></el-icon>
+          </template>
+        </el-input>
+        <el-button type="primary" @click="onSearch">搜索</el-button>
+      </div>
+
+      <div class="drawer-actions">
+        <template v-if="store.isLoggedIn">
+          <el-button class="drawer-btn" @click="router.push('/orders')">我的订单</el-button>
+          <el-button class="drawer-btn" text @click="onLogout">退出登录</el-button>
+        </template>
+        <template v-else>
+          <el-button class="drawer-btn" @click="router.push('/login')">登录</el-button>
+          <el-button class="drawer-btn" type="primary" @click="router.push('/register')">注册</el-button>
+        </template>
+      </div>
+      </el-drawer>
+    </Teleport>
   </header>
 </template>
 
@@ -177,7 +233,101 @@ function onLogout() {
   cursor: pointer;
   color: var(--brand-dark);
   font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
   outline: none;
+}
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--brand-dark);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nav-toggle:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drawer-link {
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: #374151;
+  font-size: 15px;
+}
+
+.drawer-link:hover {
+  background: #eef7f5;
+  color: var(--brand);
+}
+
+.drawer-link.active {
+  background: #e6f4f1;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.drawer-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.drawer-search .el-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.drawer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.drawer-btn {
+  width: 100%;
+  margin-left: 0;
+}
+
+.nav-drawer :deep(.el-drawer__body) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+@media (max-width: 1180px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .nav-link {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .search-box .el-input {
+    width: 160px;
+  }
 }
 
 @media (max-width: 960px) {
@@ -185,8 +335,28 @@ function onLogout() {
     display: none;
   }
 
-  .search-box .el-input {
-    width: 140px;
+  .nav-toggle {
+    display: flex;
+  }
+
+  .search-box {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-inner {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .brand span {
+    font-size: 17px;
+  }
+
+  .brand img {
+    height: 30px;
+    width: 30px;
   }
 }
 </style>

@@ -2,6 +2,7 @@
 import { useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue'
+import AssistantWidget from './components/AssistantWidget.vue'
 
 const route = useRoute()
 </script>
@@ -13,6 +14,7 @@ const route = useRoute()
       <RouterView />
     </main>
     <AppFooter v-if="route.meta.layout !== 'admin'" />
+    <AssistantWidget v-if="route.meta.layout !== 'admin'" />
   </div>
 </template>
 
