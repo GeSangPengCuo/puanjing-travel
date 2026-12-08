@@ -4,6 +4,8 @@
 
 项目在技术栈选型、业务完整度与工程能力上均有完整落地：Redis 缓存、分布式锁防超卖、下单幂等、接口限流等高并发与分布式能力均有实现与验证。
 
+在此基础上接入了**共享 AI 旅行助手**（独立 agent-hub 服务，FastAPI + DeepSeek Function Calling）：支持景点/机票/订单查询、客服知识库 RAG 问答（带引用来源）、确认式下单与取消、反馈提交，写操作全部经过一次性确认票据，真实下单→取消→库存回补链路已联调通过。
+
 > 本项目为学习 / 演示用途，公司名称、联系方式与资质编号均为示例内容，请勿用于真实业务。
 
 ## 功能特性
@@ -18,6 +20,7 @@
 - 注册 / 登录：JWT 鉴权、登录态持久化
 - 我的订单：订单列表、订单取消（自动回补库存）
 - 留言板：留言提交与展示
+- AI 旅行助手：右下角悬浮球，流式回答、工具调用过程、知识库引用、下单/取消确认卡片、会话本地恢复；手机端汉堡抽屉导航
 - 关于我们：技术栈与架构亮点说明
 
 **管理后台**
@@ -36,6 +39,8 @@
 - 下单幂等：`order_token` + Redis `SetNX` 防重复提交
 - 令牌桶限流：按客户端 IP 限流，超限返回 HTTP 429
 - JWT 无状态鉴权 + 角色权限：前台登录态、后台 `role=1` 校验
+- AI 助手：SSE 流式输出、Function Calling 调用 12 个业务工具、RAG 引用溯源、写操作确认票据（TTL + 一次性 + 归属校验）、订单号反查 ID、模型“幻觉卡片”自动校正
+- 响应式：≤960px 汉堡抽屉导航，面板与弹窗适配手机屏幕
 
 ## 技术栈
 
@@ -43,21 +48,24 @@
 | --- | --- |
 | 后端 | Go 1.27 · go-zero · GORM · MySQL · Redis · JWT · bcrypt · rate-limit |
 | 前端 | Vue 3 · TypeScript · Vite · Pinia · Vue Router · Element Plus · Axios |
+| AI 助手 | FastAPI · DeepSeek（OpenAI 兼容）· Function Calling · SSE · RAG（中文二元组检索） |
 | 部署 | Docker Compose · nginx · systemd |
 
 ## 系统架构
 
 ```
-浏览器（Vue 3 SPA）
-      │  HTTP /api/**
+浏览器（Vue 3 SPA + AI 助手悬浮球）
+      │  /api/**（业务）  /agent/v1/**（SSE 对话）
       ▼
-Nginx（静态资源 + 反向代理）
-      │
-      ▼
-Go 后端（go-zero REST）
-   ├── MySQL    业务数据持久化
-   ├── Redis    缓存 / 分布式锁 / 幂等标记
-   └── JWT      无状态身份认证
+Nginx（静态资源 + 反向代理，SSE 关闭缓冲）
+      ├──► Go 后端（go-zero REST）
+      │      ├── MySQL    业务数据持久化
+      │      ├── Redis    缓存 / 分布式锁 / 幂等标记
+      │      └── JWT      无状态身份认证
+      └──► agent-hub（FastAPI + DeepSeek）
+             ├── 透传 JWT 调用 Go 接口
+             ├── SQLite   会话 / 票据 / 知识库 / 画像
+             └── RAG 检索 + Function Calling
 ```
 
 
@@ -90,10 +98,11 @@ Go 后端（go-zero REST）
 │       └── logic        业务逻辑
 ├── web/         Vue 3 前端
 │   └── src/
-│       ├── api          接口封装
+│       ├── api          接口封装（含 agent.ts SSE 客户端）
 │       ├── stores       状态管理
 │       ├── router       路由守卫
-│       ├── components   通用组件
+│       ├── components   通用组件（AssistantWidget 助手、AppHeader 等）
+│       ├── utils        Markdown 渲染等
 │       └── views        前台 + 管理后台页面
 ├── sql/         建表与种子数据
 └── deploy/      Docker / nginx / systemd 部署配置
@@ -151,3 +160,15 @@ Docker Compose 与裸机 systemd 两种方式见 [`deploy/README.md`](deploy/REA
 - [`docs/04-API设计.md`](docs/04-API设计.md)
 - [`docs/05-项目说明.md`](docs/05-项目说明.md)
 - [`docs/06-使用报告.md`](docs/06-使用报告.md)
+- [`docs/07-使用说明.md`](docs/07-使用说明.md)（线上功能与 AI 助手操作手册）
+- [`docs/08-Agent助手技术说明.md`](docs/08-Agent助手技术说明.md)（Agent 架构、确认票据、RAG、部署）
+
+## AI 助手说明
+
+AI 助手由独立的 agent-hub 服务提供（FastAPI + DeepSeek），前端通过同源 `/agent/v1` 访问。agent-hub 不在本仓库内，部署时需单独运行并配置：
+
+- 业务后端地址与 JWT 密钥（双密钥自动识别）；
+- 模型供应商 API Key（仅存服务端环境变量，不入库）；
+- nginx 对 `/agent/` 关闭 `proxy_buffering`、放宽读取超时与上传体积。
+
+未部署 agent-hub 时，网站其余功能（浏览、下单、管理后台）不受影响。
